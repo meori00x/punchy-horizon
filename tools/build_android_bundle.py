@@ -41,20 +41,23 @@ MIXINS_PIN = '4b21053b491513f3991272cca1898e39889de06c'
 
 
 def assemble(out: Path, android: bool) -> None:
+    # horizon-mixins expects one subdirectory per mod under --mods:
+    #   <out>/punchy/horizon-mixin.toml   (+ sources, engine/, data/)
     source = ROOT / 'mixins' / 'punchy'
     if out.exists():
         shutil.rmtree(out)
-    out.mkdir(parents=True)
+    mod = out / 'punchy'
+    mod.mkdir(parents=True)
     for path in sorted(source.iterdir()):
         if path.is_file() and path.suffix == '.rs' and path.name not in ENGINE:
-            shutil.copyfile(path, out / path.name)
-    shutil.copyfile(source / 'horizon-mixin.toml', out / 'horizon-mixin.toml')
+            shutil.copyfile(path, mod / path.name)
+    shutil.copyfile(source / 'horizon-mixin.toml', mod / 'horizon-mixin.toml')
     if android:
         overlay = ROOT / 'mixins' / 'punchy-android'
         for path in sorted(overlay.iterdir()):
             if path.is_file() and path.suffix in ('.rs', '.toml'):
-                shutil.copyfile(path, out / path.name)
-    engine = out / 'engine'
+                shutil.copyfile(path, mod / path.name)
+    engine = mod / 'engine'
     engine.mkdir()
     for name in ENGINE:
         shutil.copyfile(source / name, engine / name)
@@ -65,11 +68,15 @@ def assemble(out: Path, android: bool) -> None:
             dest = engine / 'data' / path.relative_to(data_src)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest)
-    print(f"bundle: {out} ({'android' if android else 'desktop'})")
+    print(f"bundle: {mod} ({'android' if android else 'desktop'})")
 
 
 def pack_hnmod(bundle: Path, archive: Path, android: bool) -> None:
-    """Zip an assembled bundle as a .hnmod (same layout as tools/package.py)."""
+    """Zip an assembled bundle as a .hnmod (same layout as tools/package.py).
+
+    `bundle` is the mod subdirectory (<out>/punchy); every file lands under
+    mixins/punchy/ in the archive.
+    """
     manifest = {'schema': 1, 'id': 'punchy', 'version': '0.2.0', 'game': '26.3',
                 'horizon': PINS['android' if android else 'desktop'],
                 'mixins': MIXINS_PIN}
@@ -121,7 +128,7 @@ def main():
         parser.error('--plan/--apply need --mixins-bin and --workspace')
     assemble(args.out.resolve(), android=args.android)
     if args.hnmod:
-        pack_hnmod(args.out.resolve(), args.hnmod.resolve(), android=args.android)
+        pack_hnmod(args.out.resolve() / 'punchy', args.hnmod.resolve(), android=args.android)
     run_mixins(args, args.out.resolve())
 
 
