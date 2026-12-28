@@ -117,20 +117,12 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          ISSUE_TITLE: Punchy apply failed: android-apk run ${{ github.run_id }}
         run: |
           if ! grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
             exit 0
           fi
-          export ISSUE_TITLE="Punchy apply failed: android-apk run ${{ github.run_id }}"
-          python3 - <<'PY' > /tmp/issue.json
-import json, os, subprocess
-log = open('/tmp/apply.log').read()[-6000:]
-payload = json.dumps({
-    "title": os.environ["ISSUE_TITLE"],
-    "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```",
-})
-print(payload)
-PY
+          python3 -c 'import json,os; log=open("/tmp/apply.log").read()[-6000:]; print(json.dumps({"title": os.environ["ISSUE_TITLE"], "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```"}))' > /tmp/issue.json
           curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             -d @/tmp/issue.json "https://api.github.com/repos/$GITHUB_REPOSITORY/issues"
           exit 1
