@@ -12,7 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 # The desktop bundle targets the Horizon-Offline-Launcher fork (the app
 # this mod is built for); its HEAD is the exact revision the mixin
-# manifest pins. The Android bundle (see ANDROID.md) targets Starling.
+# manifest pins. The mobile bundle (see ANDROID.md) targets Horizon-Android.
 PIN = '280c0ed1227262fda4972902acc7302334e3574d'
 MIXINS = '4b21053b491513f3991272cca1898e39889de06c'
 VERSION = '0.2.0'

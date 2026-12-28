@@ -1,4 +1,4 @@
-// Android hand_geometry: the Starling base returns a bare Vec<Vertex>
+// Mobile hand_geometry: Horizon-Android returns a bare Vec<Vertex>
 // (no shader-pack item runs), so the runs are dropped here.
 fn render_punchy(
     game: &mut crate::game::Game<'_>,

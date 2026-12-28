@@ -1,15 +1,15 @@
-# Android variant of the Punchy bundle, applied to the Starling Android
-# branch of Horizon (the working Android build; see ANDROID.md).
-# Overlay: tools/build_android_bundle.py copies mixins/punchy/ first, then
-# replaces/adds the files in this directory. geometry.rs and runtime.rs are
-# shared; they cfg-switch the few APIs the Android base lacks.
+# Mobile variant of the Punchy bundle, applied to GoyDevv/Horizon-Android
+# (the phone app; see ANDROID.md). Overlay: tools/build_android_bundle.py
+# copies mixins/punchy/ first, then replaces files from this directory.
+# geometry.rs/runtime.rs are shared; they cfg-switch the two APIs the
+# Android base lacks (shader-pack item ids, CIT hand argument).
 [mod]
 id = "punchy"
 version = "0.2.0"
 priority = 100
 
 [compatibility]
-horizon_revision = "fa548eb7abe91c194d3780e4580b9746323cd606"
+horizon_revision = "23ac68502adcbf2066f3352340197d4a7b602a27"
 
 [[crate]]
 id = "engine"
@@ -98,16 +98,51 @@ target = "horizon_client::game::remote::Game<'_>::remote_mining"
 helper = "mining.rs"
 bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="start", ty="bool", value="start" }]
 
-# The Android base has no native_gui_render_post hook, so the live HUD
-# editor is drawn by post-processing the finished HUD batch instead.
 [[injection]]
-id = "hud_render_post"
-kind = "RETURN"
-target = "horizon_client::game::Game<'_>::hud"
-helper = "hud.rs"
-bindings = [{ name="game", ty="&crate::game::Game<'_>", value="&*self" },{ name="batch", ty="horizon_client::hud::HudBatch", value="$value" }]
+id = "camera_pose"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_camera_pose"
+helper = "camera.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="partial", ty="f32", value="partial" },
+  { name="position", ty="&mut [f64; 3]", value="&mut *position" },
+  { name="yaw", ty="&mut f32", value="&mut *yaw" },
+  { name="pitch", ty="&mut f32", value="&mut *pitch" }
+]
 
-# Deliberately absent on Android (no such hooks in the Starling base):
-# native_camera_pose (shoulder/orbit camera), native_compute_fov and
-# turn_player. The matching runtime.rs functions stay compiled but unused;
-# first-person animations, viewmodels and the settings page all work.
+[[injection]]
+id = "compute_fov"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_compute_fov"
+helper = "fov.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="partial", ty="f32", value="partial" },
+  { name="camera", ty="[f64; 3]", value="camera" },
+  { name="degrees", ty="&mut f32", value="&mut *degrees" }
+]
+
+[[injection]]
+id = "turn_player"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::perspective::Game<'_>::turn_player"
+helper = "turn.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="xo", ty="f64", value="xo" },
+  { name="yo", ty="f64", value="yo" }
+]
+
+[[injection]]
+id = "gui_render_post"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_gui_render_post"
+helper = "gui.rs"
+bindings = [
+  { name="game", ty="&crate::game::Game<'_>", value="&*self" },
+  { name="batch", ty="&mut horizon_client::hud::HudBatch", value="&mut *batch" },
+  { name="gui_hidden", ty="bool", value="gui_hidden" },
+  { name="focused", ty="bool", value="focused" }
+]

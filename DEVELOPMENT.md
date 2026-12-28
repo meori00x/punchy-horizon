@@ -6,8 +6,8 @@
 - Bundle: **0.2.0** (Android phone support; desktop retarget below).
 - Desktop Horizon: Horizon-Offline-Launcher fork `280c0ed1227262fda4972902acc7302334e3574d`
   (all 14 injections verified present with the pinned signatures).
-- Android Horizon: Starling `android` branch `fa548eb7abe91c194d3780e4580b9746323cd606`
-  (first-person animations/settings/editor; no camera-pose/FOV/turn hooks there).
+- Android Horizon: GoyDevv/Horizon-Android `23ac68502adcbf2066f3352340197d4a7b602a27`
+  (all 14 injections present; Vec-only `hand_geometry`, `resolve_item`).
 - horizon-mixins: `4b21053b491513f3991272cca1898e39889de06c`.
 - Previous pin (0.1.x): Horizon Nightly 2026-11-05 `66f3981`, mixins `5a64af93`.
 

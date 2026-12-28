@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "artifact": "punchy-rust-preview-0.2.0.hnmod",
   "desktop_horizon_fork": "280c0ed1227262fda4972902acc7302334e3574d",
-  "android_horizon": "fa548eb7abe91c194d3780e4580b9746323cd606",
+  "android_horizon": "23ac68502adcbf2066f3352340197d4a7b602a27",
   "mixins": "4b21053b491513f3991272cca1898e39889de06c",
   "engine_tests": "unchanged from 0.1.8 (66 passed)",
   "native_bundle_validator": "CI: horizon-mixins plan against both pinned trees (.github/workflows/mod-bundles.yml)",

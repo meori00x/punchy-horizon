@@ -53,11 +53,13 @@ Native mods run with the same access as the game.
 
 ## Android (phone)
 
-The same mod works on mobile Horizon: `punchy-rust-preview-0.2.0-android.hnmod`
-targets the Android Horizon game code (PC file above targets the Offline
-Launcher fork). Run the **Mod bundles (.hnmod PC + mobile)** workflow in
-GitHub Actions and install the `.hnmod` like on PC — phone controls
-(custom touch buttons for F6–F9) and limitations in [ANDROID.md](ANDROID.md).
+The same mod works on phone Horizon
+([GoyDevv/Horizon-Android](https://github.com/GoyDevv/Horizon-Android)):
+`punchy-rust-preview-0.2.0-android.hnmod` targets that app's game code
+(PC file above targets the Offline Launcher fork). Run the
+**Mod bundles (.hnmod PC + mobile)** workflow in GitHub Actions and import
+the `.hnmod` in your app's Mods, like on PC — phone controls in
+[ANDROID.md](ANDROID.md).
 
 ## Compatibility and development
 

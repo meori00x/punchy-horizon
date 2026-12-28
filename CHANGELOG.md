@@ -2,18 +2,17 @@
 
 ## 0.2.0
 
-- Android (phone) support: a mobile `.hnmod` of the same mod, installed
-  on mobile Horizon just like the PC file.
-  - New `mixins/punchy-android/` bundle targeting the Starling Android
-    branch (`fa548eb`); `tools/build_android_bundle.py` assembles and packs
-    both `.hnmod` files, and `.github/workflows/mod-bundles.yml` validates
-    both bundles with `horizon-mixins plan` against their pinned trees.
-  - `geometry.rs` cfg-switches the three APIs the Android base lacks
-    (hand-pose hook, shader-pack item ids, CIT hand argument).
-  - Live HUD editor drawn via a RETURN injection on `Game::hud` (the
-    Android base has no `native_gui_render_post`); F6–F9 actions work via
-    Starling custom touch buttons. Shoulder/orbit camera and FOV override
-    remain desktop-only on Android.
+- Android (phone) support: a mobile `.hnmod` of the same mod for
+  GoyDevv/Horizon-Android, installed in the app's Mods just like PC.
+  - New `mixins/punchy-android/` bundle targeting Horizon-Android
+    (`23ac685`); `tools/build_android_bundle.py` assembles and packs both
+    `.hnmod` files, and `.github/workflows/mod-bundles.yml` validates both
+    bundles with `horizon-mixins plan` against their pinned trees.
+  - All 14 injections apply on mobile too (camera/FOV/GUI/turn hooks are
+    present there). `geometry.rs` cfg-switches the two APIs its base
+    lacks (shader-pack item ids, CIT hand argument); its
+    `hand_geometry` returns a bare vertex list, handled by the mobile
+    `render.rs`. F6–F9 actions work via custom touch buttons.
 - Desktop bundle retargeted to the Horizon-Offline-Launcher fork
   (`280c0ed`); all 14 injections verified present there with unchanged
   signatures.

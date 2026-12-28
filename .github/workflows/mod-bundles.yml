@@ -1,12 +1,12 @@
 # Validates both Punchy bundles with horizon-mixins plan and packs the
-# .hnmod mod files: desktop (Horizon-Offline-Launcher fork) and mobile
-# (Starling Android branch). Same install flow as PC: add the .hnmod to
-# your Horizon mod list and enable Punchy.
+# .hnmod mods: PC (Horizon-Offline-Launcher fork) and mobile
+# (GoyDevv/Horizon-Android — the phone app). Same install flow as PC:
+# add the .hnmod to your Horizon mods and enable Punchy.
 #
 # Pins (keep in sync with mixins/punchy/horizon-mixin.toml,
 # mixins/punchy-android/horizon-mixin.toml and tools/package.py):
 #   Horizon-Offline-Launcher fork: 280c0ed1227262fda4972902acc7302334e3574d
-#   Starling android branch:       fa548eb7abe91c194d3780e4580b9746323cd606
+#   GoyDevv/Horizon-Android:       23ac68502adcbf2066f3352340197d4a7b602a27
 #   horizon-mixins tool:           4b21053b491513f3991272cca1898e39889de06c
 name: Mod bundles (.hnmod PC + mobile)
 
@@ -26,7 +26,7 @@ permissions:
 
 env:
   OFFLINE_SHA: 280c0ed1227262fda4972902acc7302334e3574d
-  STARLING_SHA: fa548eb7abe91c194d3780e4580b9746323cd606
+  ANDROID_SHA: 23ac68502adcbf2066f3352340197d4a7b602a27
   MIXINS_SHA: 4b21053b491513f3991272cca1898e39889de06c
 
 jobs:
@@ -47,9 +47,9 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          repository: starling-client/starling
-          ref: ${{ env.STARLING_SHA }}
-          path: starling
+          repository: GoyDevv/Horizon-Android
+          ref: ${{ env.ANDROID_SHA }}
+          path: horizon-android
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
@@ -67,11 +67,11 @@ jobs:
           python3 punchy/tools/build_android_bundle.py --desktop --out dist/bundle-desktop \
             --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
             --workspace "$GITHUB_WORKSPACE/offline" --plan --stage-out dist/plan-desktop.json
-      - name: Plan mobile bundle against Starling Android
+      - name: Plan mobile bundle against Horizon-Android
         run: |
           python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
             --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
-            --workspace "$GITHUB_WORKSPACE/starling" --plan --stage-out dist/plan-android.json
+            --workspace "$GITHUB_WORKSPACE/horizon-android" --plan --stage-out dist/plan-android.json
       - name: Pack .hnmod mods
         run: |
           mkdir -p dist/mods
@@ -96,5 +96,5 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" dist/mods/*.hnmod dist/mods/SHA256SUMS.txt \
             --title "Punchy Horizon ${{ github.ref_name }}" \
-            --notes "Punchy 0.2.0 mods: punchy-rust-preview-0.2.0.hnmod for PC (Horizon-Offline-Launcher), punchy-rust-preview-0.2.0-android.hnmod for mobile Horizon. Add the .hnmod to your Horizon mods and enable Punchy — see ANDROID.md." \
+            --notes "Punchy 0.2.0 mods: punchy-rust-preview-0.2.0.hnmod for PC (Horizon-Offline-Launcher), punchy-rust-preview-0.2.0-android.hnmod for mobile (GoyDevv/Horizon-Android). Import the .hnmod in your app's Mods and enable Punchy — see ANDROID.md." \
             || gh release upload "${{ github.ref_name }}" dist/mods/*.hnmod dist/mods/SHA256SUMS.txt --clobber

@@ -1,21 +1,12 @@
 #!/usr/bin/env python3
-"""Assemble a Punchy mixin bundle directory in .hnmod layout.
+"""Assemble + pack the Punchy .hnmod mods (PC and mobile).
 
-Desktop:  mixins/punchy/                -> targets Horizon-Offline-Launcher's
-                                           Horizon fork (see ANDROID.md).
-Android:  mixins/punchy/ overlaid with  -> targets the Starling Android
-          mixins/punchy-android/           branch (working phone build).
+One mod source (mixins/punchy/), two game targets:
+  --desktop  Horizon-Offline-Launcher fork 280c0ed — punchy-rust-preview-0.2.0.hnmod
+  --android  GoyDevv/Horizon-Android      23ac685 — punchy-rust-preview-0.2.0-android.hnmod
+             (mixins/punchy/ overlaid with mixins/punchy-android/)
 
-The output directory is what `horizon-mixins plan|apply` consumes (the same
-layout tools/package.py zips into a .hnmod for the desktop bundle).
-
-Examples:
-  python3 tools/build_android_bundle.py --android --out dist/bundle-android
-  python3 tools/build_android_bundle.py --desktop --out dist/bundle-desktop \
-      --mixins-bin /path/to/horizon-mixins --workspace /path/to/horizon-offline --plan
-  python3 tools/build_android_bundle.py --android --out dist/bundle-android \
-      --mixins-bin /path/to/horizon-mixins --workspace /path/to/starling \
-      --apply --stage-out dist/starling-punchy
+Same install flow as any Horizon mod: add the .hnmod, enable Punchy.
 """
 import argparse
 import hashlib
@@ -42,6 +33,11 @@ glam = "0.30"
 serde_json = "1.0.151"
 zip = { version = "9.1.3", default-features = false, features = ["deflate"] }
 '''
+PINS = {
+    'desktop': '280c0ed1227262fda4972902acc7302334e3574d',   # Horizon-Offline-Launcher fork
+    'android': '23ac68502adcbf2066f3352340197d4a7b602a27',   # GoyDevv/Horizon-Android
+}
+MIXINS_PIN = '4b21053b491513f3991272cca1898e39889de06c'
 
 
 def assemble(out: Path, android: bool) -> None:
@@ -49,7 +45,6 @@ def assemble(out: Path, android: bool) -> None:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    # Base helpers + manifest from the shared tree.
     for path in sorted(source.iterdir()):
         if path.is_file() and path.suffix == '.rs' and path.name not in ENGINE:
             shutil.copyfile(path, out / path.name)
@@ -59,7 +54,6 @@ def assemble(out: Path, android: bool) -> None:
         for path in sorted(overlay.iterdir()):
             if path.is_file() and path.suffix in ('.rs', '.toml'):
                 shutil.copyfile(path, out / path.name)
-    # Engine crate in the layout the manifest's [[crate]] path expects.
     engine = out / 'engine'
     engine.mkdir()
     for name in ENGINE:
@@ -72,13 +66,6 @@ def assemble(out: Path, android: bool) -> None:
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest)
     print(f"bundle: {out} ({'android' if android else 'desktop'})")
-
-
-PINS = {
-    'desktop': '280c0ed1227262fda4972902acc7302334e3574d',   # Horizon-Offline-Launcher fork
-    'android': 'fa548eb7abe91c194d3780e4580b9746323cd606',   # Starling Android branch
-}
-MIXINS_PIN = '4b21053b491513f3991272cca1898e39889de06c'
 
 
 def pack_hnmod(bundle: Path, archive: Path, android: bool) -> None:
@@ -123,12 +110,12 @@ def main():
     group.add_argument('--android', action='store_true')
     group.add_argument('--desktop', action='store_true')
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--hnmod', type=Path, help='also zip the bundle as this .hnmod file')
     parser.add_argument('--mixins-bin', type=Path)
     parser.add_argument('--workspace', type=Path)
     parser.add_argument('--plan', action='store_true')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--stage-out', type=Path)
-    parser.add_argument('--hnmod', type=Path, help='also zip the bundle as this .hnmod file')
     args = parser.parse_args()
     if (args.plan or args.apply) and not (args.mixins_bin and args.workspace):
         parser.error('--plan/--apply need --mixins-bin and --workspace')
