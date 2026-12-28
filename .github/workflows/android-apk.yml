@@ -231,11 +231,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # REST upload (gh release upload/edit failed on the runner before).
           notes="Your Horizon-Android app with Punchy 0.2.0 compiled in (imported .hnmod files do not execute code on Android — this build does). Uninstall the old app first (different signing key), then install. See ANDROID.md."
-          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
-            gh release upload "${{ github.ref_name }}" dist/Horizon-Android-Punchy-*.apk dist/SHA256SUMS.txt --clobber
-            gh release edit "${{ github.ref_name }}" --title "Horizon-Android + Punchy ${{ github.ref_name }}" --notes "$notes"
-          else
-            gh release create "${{ github.ref_name }}" dist/Horizon-Android-Punchy-*.apk dist/SHA256SUMS.txt \
-              --title "Horizon-Android + Punchy ${{ github.ref_name }}" --notes "$notes"
+          api="https://api.github.com/repos/${GITHUB_REPOSITORY}"
+          tag="${{ github.ref_name }}"
+          auth=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          rid=$(curl -fsSL "${auth[@]}" "$api/releases/tags/$tag" | python3 -c "import json,sys; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || true)
+          if [ -z "$rid" ]; then
+            rid=$(curl -fsSL -X POST "${auth[@]}" "$api/releases" -d "{\"tag_name\":\"$tag\",\"name\":\"Horizon-Android + Punchy $tag\",\"body\":\"$notes\"}" | python3 -c "import json,sys; print(json.load(sys.stdin).get('id',''))")
           fi
+          echo "release id: $rid"
+          curl -fsSL -X PATCH "${auth[@]}" "$api/releases/$rid" -d "{\"name\":\"Horizon-Android + Punchy $tag\",\"body\":\"$notes\"}" >/dev/null || true
+          for f in dist/Horizon-Android-Punchy-*.apk dist/SHA256SUMS.txt; do
+            name=$(basename "$f")
+            aid=$(curl -fsSL "${auth[@]}" "$api/releases/$rid/assets" | python3 -c "import json,sys; print(next((a['id'] for a in json.load(sys.stdin) if a['name']=='$name'),''))" 2>/dev/null || true)
+            if [ -n "$aid" ]; then
+              curl -fsSL -X DELETE "${auth[@]}" "$api/releases/assets/$aid" || true
+            fi
+            curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$f" "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$rid/assets?name=$name" \
+              | python3 -c "import json,sys; d=json.load(sys.stdin); print('uploaded', d.get('name'), d.get('browser_download_url'))"
+          done
