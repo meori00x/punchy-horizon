@@ -2,11 +2,12 @@
 
 ## 0.2.0
 
-- Android (phone) support: the mod now builds into Horizon Android APKs.
+- Android (phone) support: a mobile `.hnmod` of the same mod, installed
+  on mobile Horizon just like the PC file.
   - New `mixins/punchy-android/` bundle targeting the Starling Android
-    branch (`fa548eb`); `tools/build_android_bundle.py` assembles desktop
-    and Android bundles, and `.github/workflows/android-apk.yml` validates
-    both with `horizon-mixins plan` and builds a sideloadable APK.
+    branch (`fa548eb`); `tools/build_android_bundle.py` assembles and packs
+    both `.hnmod` files, and `.github/workflows/mod-bundles.yml` validates
+    both bundles with `horizon-mixins plan` against their pinned trees.
   - `geometry.rs` cfg-switches the three APIs the Android base lacks
     (hand-pose hook, shader-pack item ids, CIT hand argument).
   - Live HUD editor drawn via a RETURN injection on `Game::hud` (the

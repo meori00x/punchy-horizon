@@ -18,9 +18,12 @@ Examples:
       --apply --stage-out dist/starling-punchy
 """
 import argparse
+import hashlib
+import json
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +74,31 @@ def assemble(out: Path, android: bool) -> None:
     print(f"bundle: {out} ({'android' if android else 'desktop'})")
 
 
+PINS = {
+    'desktop': '280c0ed1227262fda4972902acc7302334e3574d',   # Horizon-Offline-Launcher fork
+    'android': 'fa548eb7abe91c194d3780e4580b9746323cd606',   # Starling Android branch
+}
+MIXINS_PIN = '4b21053b491513f3991272cca1898e39889de06c'
+
+
+def pack_hnmod(bundle: Path, archive: Path, android: bool) -> None:
+    """Zip an assembled bundle as a .hnmod (same layout as tools/package.py)."""
+    manifest = {'schema': 1, 'id': 'punchy', 'version': '0.2.0', 'game': '26.3',
+                'horizon': PINS['android' if android else 'desktop'],
+                'mixins': MIXINS_PIN}
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr('horizon-native.json', json.dumps(manifest, indent=2) + '\n')
+        for path in sorted(bundle.rglob('*')):
+            if path.is_file():
+                z.write(path, 'mixins/punchy/' + path.relative_to(bundle).as_posix())
+        for name in ('LICENSE', 'LICENSE-Punchy', 'LICENSE-Horizon', 'README.md'):
+            z.write(ROOT / name, 'mixins/punchy/' + name)
+        z.write(ROOT / 'THIRD_PARTY_NOTICES.md', 'mixins/punchy/NOTICE.md')
+    print(json.dumps({'hnmod': archive.name,
+                      'sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}, indent=2))
+
+
 def run_mixins(args, out: Path) -> None:
     if not args.mixins_bin:
         return
@@ -100,10 +128,13 @@ def main():
     parser.add_argument('--plan', action='store_true')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--stage-out', type=Path)
+    parser.add_argument('--hnmod', type=Path, help='also zip the bundle as this .hnmod file')
     args = parser.parse_args()
     if (args.plan or args.apply) and not (args.mixins_bin and args.workspace):
         parser.error('--plan/--apply need --mixins-bin and --workspace')
     assemble(args.out.resolve(), android=args.android)
+    if args.hnmod:
+        pack_hnmod(args.out.resolve(), args.hnmod.resolve(), android=args.android)
     run_mixins(args, args.out.resolve())
 
 

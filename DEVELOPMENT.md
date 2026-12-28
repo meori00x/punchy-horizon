@@ -34,8 +34,8 @@ git -C horizon-source checkout 280c0ed1227262fda4972902acc7302334e3574d
 python3 tools/package.py --horizon-source horizon-source
 ```
 
-For the Android APK (and a fast `horizon-mixins plan` check of both bundles),
-see [ANDROID.md](ANDROID.md) and `.github/workflows/android-apk.yml`;
+For the mobile `.hnmod` (and a fast `horizon-mixins plan` check of both bundles),
+see [ANDROID.md](ANDROID.md) and `.github/workflows/mod-bundles.yml`;
 `tools/build_android_bundle.py` assembles the desktop/Android bundles.
 
 The tool validates the exact `.hnmod` with Horizon's actual Bundle::read parser.

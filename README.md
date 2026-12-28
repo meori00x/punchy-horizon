@@ -53,12 +53,11 @@ Native mods run with the same access as the game.
 
 ## Android (phone)
 
-Punchy also builds for phone: a complete Horizon Android APK with the mod
-compiled in (Starling's Android Horizon base; the Offline Launcher itself
-is desktop-only, and the desktop bundle above targets its fork). Run the
-**Android APK + desktop bundle** workflow in GitHub Actions and sideload
-the artifact — full instructions, phone controls (custom touch buttons for
-F6–F9) and limitations in [ANDROID.md](ANDROID.md).
+The same mod works on mobile Horizon: `punchy-rust-preview-0.2.0-android.hnmod`
+targets the Android Horizon game code (PC file above targets the Offline
+Launcher fork). Run the **Mod bundles (.hnmod PC + mobile)** workflow in
+GitHub Actions and install the `.hnmod` like on PC — phone controls
+(custom touch buttons for F6–F9) and limitations in [ANDROID.md](ANDROID.md).
 
 ## Compatibility and development
 

@@ -5,8 +5,8 @@
   "android_horizon": "fa548eb7abe91c194d3780e4580b9746323cd606",
   "mixins": "4b21053b491513f3991272cca1898e39889de06c",
   "engine_tests": "unchanged from 0.1.8 (66 passed)",
-  "native_bundle_validator": "CI: horizon-mixins plan against both pinned trees (.github/workflows/android-apk.yml)",
-  "android_apk": "CI: Starling tools/android_build.py (arm64-v8a default) with the Android bundle applied",
+  "native_bundle_validator": "CI: horizon-mixins plan against both pinned trees (.github/workflows/mod-bundles.yml)",
+  "android_mod": "punchy-rust-preview-0.2.0-android.hnmod (same .hnmod install flow as PC, mobile pin)",
   "runtime": "0.2.0; Android phone support + desktop retarget to Horizon-Offline-Launcher fork",
   "full_original_parity": false
 }

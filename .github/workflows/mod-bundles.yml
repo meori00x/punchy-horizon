@@ -1,0 +1,100 @@
+# Validates both Punchy bundles with horizon-mixins plan and packs the
+# .hnmod mod files: desktop (Horizon-Offline-Launcher fork) and mobile
+# (Starling Android branch). Same install flow as PC: add the .hnmod to
+# your Horizon mod list and enable Punchy.
+#
+# Pins (keep in sync with mixins/punchy/horizon-mixin.toml,
+# mixins/punchy-android/horizon-mixin.toml and tools/package.py):
+#   Horizon-Offline-Launcher fork: 280c0ed1227262fda4972902acc7302334e3574d
+#   Starling android branch:       fa548eb7abe91c194d3780e4580b9746323cd606
+#   horizon-mixins tool:           4b21053b491513f3991272cca1898e39889de06c
+name: Mod bundles (.hnmod PC + mobile)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'mixins/**'
+      - 'tools/build_android_bundle.py'
+      - 'tools/package.py'
+      - '.github/workflows/mod-bundles.yml'
+
+permissions:
+  contents: write
+
+env:
+  OFFLINE_SHA: 280c0ed1227262fda4972902acc7302334e3574d
+  STARLING_SHA: fa548eb7abe91c194d3780e4580b9746323cd606
+  MIXINS_SHA: 4b21053b491513f3991272cca1898e39889de06c
+
+jobs:
+  bundles:
+    name: Validate + pack .hnmod (PC and mobile)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          path: punchy
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: gerdaroot/Horizon-Offline-Launcher
+          ref: ${{ env.OFFLINE_SHA }}
+          path: offline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: starling-client/starling
+          ref: ${{ env.STARLING_SHA }}
+          path: starling
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: horizon-rust/horizon-mixins
+          ref: ${{ env.MIXINS_SHA }}
+          path: mixins-tool
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.95.0'
+      - name: Build horizon-mixins CLI
+        run: cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli
+      - name: Plan desktop bundle against Horizon-Offline-Launcher fork
+        run: |
+          python3 punchy/tools/build_android_bundle.py --desktop --out dist/bundle-desktop \
+            --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
+            --workspace "$GITHUB_WORKSPACE/offline" --plan --stage-out dist/plan-desktop.json
+      - name: Plan mobile bundle against Starling Android
+        run: |
+          python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
+            --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
+            --workspace "$GITHUB_WORKSPACE/starling" --plan --stage-out dist/plan-android.json
+      - name: Pack .hnmod mods
+        run: |
+          mkdir -p dist/mods
+          python3 punchy/tools/build_android_bundle.py --desktop --out dist/bundle-desktop \
+            --hnmod dist/mods/punchy-rust-preview-0.2.0.hnmod
+          python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
+            --hnmod dist/mods/punchy-rust-preview-0.2.0-android.hnmod
+          (cd dist/mods && sha256sum *.hnmod > SHA256SUMS.txt)
+          ls -la dist/mods
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: punchy-horizon-mods
+          path: |
+            dist/mods/
+            dist/plan-desktop.json
+            dist/plan-android.json
+          if-no-files-found: error
+      - name: Attach mods to the tag release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/mods/*.hnmod dist/mods/SHA256SUMS.txt \
+            --title "Punchy Horizon ${{ github.ref_name }}" \
+            --notes "Punchy 0.2.0 mods: punchy-rust-preview-0.2.0.hnmod for PC (Horizon-Offline-Launcher), punchy-rust-preview-0.2.0-android.hnmod for mobile Horizon. Add the .hnmod to your Horizon mods and enable Punchy — see ANDROID.md." \
+            || gh release upload "${{ github.ref_name }}" dist/mods/*.hnmod dist/mods/SHA256SUMS.txt --clobber
