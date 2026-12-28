@@ -84,22 +84,27 @@ jobs:
       - name: Apply Punchy to Horizon-Android source
         run: |
           set -o pipefail
+          # GitHub runs steps with bash -e: guard every command so a failure is
+          # recorded instead of aborting the step before the status echo.
           {
-            cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli 2>&1
+            cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli 2>&1 \
+              || echo "=== CARGO_FAILED $?"
             echo "=== mixins binary: $(ls -la mixins-tool/target/debug/horizon-mixins 2>&1)"
             python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
               --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
               --workspace "$GITHUB_WORKSPACE/horizon-android" \
-              --apply --stage-out "$GITHUB_WORKSPACE/horizon-android-modded" 2>&1
+              --apply --stage-out "$GITHUB_WORKSPACE/horizon-android-modded" 2>&1 \
+              || echo "=== APPLY_FAILED $?"
             if command -v rsync >/dev/null; then
-              rsync -a --exclude .git horizon-android-modded/ horizon-android/ 2>&1
+              rsync -a --exclude .git horizon-android-modded/ horizon-android/ 2>&1 \
+                || echo "=== RSYNC_FAILED $?"
             else
-              cp -a horizon-android-modded/. horizon-android/ 2>&1
+              cp -a horizon-android-modded/. horizon-android/ 2>&1 \
+                || echo "=== COPY_FAILED $?"
             fi
           } | tee /tmp/apply.log
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            echo "=== APPLY FAILED rc=$rc; log tail:"
+          if grep -q "_FAILED " /tmp/apply.log; then
+            echo "=== APPLY FAILED; log tail:"
             tail -n 80 /tmp/apply.log
           fi
           # Always upload the log so failures are diagnosable even though this
@@ -118,20 +123,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
+          if ! grep -q "_FAILED " /tmp/apply.log 2>/dev/null; then
             exit 0
           fi
-          python3 -c 'import json; log=open("/tmp/apply.log").read()[-6000:]; print(json.dumps({"tag_name": "v0.2.0-android.1", "name": "Punchy APK build (apply failed)", "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```", "draft": False, "prerelease": False}))' > /tmp/rel.json
-          code=$(curl -sS -o /tmp/rel.out -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            -d @/tmp/rel.json "https://api.github.com/repos/$GITHUB_REPOSITORY/releases")
-          if [ "$code" = "422" ]; then
-            # Release already exists for the tag: patch its body instead (tag_name not allowed here).
-            python3 -c 'import json; log=open("/tmp/apply.log").read()[-6000:]; print(json.dumps({"name": "Punchy APK build (apply failed)", "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```"}))' > /tmp/rel2.json
-            curl -sS -o /tmp/rel2.out -w "PATCH %{http_code}\n" -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              -d @/tmp/rel2.json "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v0.2.0-android.1"
-            cat /tmp/rel2.out
+          python3 -c 'log=open("/tmp/apply.log").read()[-6000:]; print("Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```")' > /tmp/relbody.txt
+          if gh release view v0.2.0-android.1 >/dev/null 2>&1; then
+            gh release edit v0.2.0-android.1 --notes-file /tmp/relbody.txt
+          else
+            gh release create v0.2.0-android.1 --title "Punchy APK build (apply failed)" --notes-file /tmp/relbody.txt
           fi
-          cat /tmp/rel.out
           exit 1
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
