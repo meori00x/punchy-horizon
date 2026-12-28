@@ -1,49 +1,43 @@
-# Punchy mod for Horizon-Android (your phone app)
+# Punchy for Horizon-Android (your phone app)
 
-Your phone app is [GoyDevv/Horizon-Android](https://github.com/GoyDevv/Horizon-Android),
-and this mod is now aimed straight at it: `punchy-rust-preview-0.2.0-android.hnmod`
-targets that exact game code (`23ac685`), the same way the PC file targets
-your Horizon-Offline-Launcher fork. Same mod, same install flow as PC.
+Your phone app is [GoyDevv/Horizon-Android](https://github.com/GoyDevv/Horizon-Android).
+This mod targets that exact app (`23ac685`) the same way the PC file
+targets your Horizon-Offline-Launcher fork.
 
-## Get the mod file
+## Why the imported `.hnmod` "does nothing" — and the fix
 
-GitHub repo → **Actions → Mod bundles (.hnmod PC + mobile) → Run workflow**
-(or push a `v*` tag) → download the **`punchy-horizon-mods`** artifact.
-Inside:
+Horizon-Android only executes code **compiled into the app itself**. Its
+built-in mods (zoom, minimap, recipes…) live inside the app for exactly
+that reason. An imported `.hnmod` is read by the dynamic loader, shown in
+the Mods list, and then never run — so Punchy importing fine but doing
+nothing is the app's behavior, not a broken mod file (the same bundle
+runs under your PC launcher, which builds it into the game).
 
-| File | For |
-|---|---|
-| `punchy-rust-preview-0.2.0.hnmod` | PC — Horizon-Offline-Launcher |
-| `punchy-rust-preview-0.2.0-android.hnmod` | **Your phone — Horizon-Android** |
+The fix is the same one those built-in mods use: **compile Punchy into
+Horizon-Android** with `horizon-mixins`, then build the app with
+Horizon-Android's own pipeline.
 
-The workflow first validates both bundles with `horizon-mixins plan`
-against the pinned game sources, so a stale pin fails in seconds with the
-exact target name, before anything is packed.
+1. Repo → **Actions → Horizon-Android + Punchy APK → Run workflow**
+   (ABI `arm64-v8a` fits almost every phone; a `v*` tag also attaches the
+   APK to a Release).
+2. Download the **`horizon-android-punchy-arm64-v8a`** artifact:
+   `Horizon-Android-Punchy-arm64-v8a.apk`.
+3. **Uninstall your current Horizon-Android first** (this build is signed
+   with a fresh key; worlds in the old app's private data don't carry
+   over — back them up first if needed), then install the APK.
+4. Punchy is already inside: **Options > Mods** shows
+   **Punchy! Moves (Rust preview) 0.2.0**, animations run automatically,
+   settings under Options > Mods > Punchy Rust.
 
-## Install on your phone
-
-1. In Horizon-Android: **Mods → Import file** and pick
-   `punchy-rust-preview-0.2.0-android.hnmod` (or paste its link in Mods
-   search → Import .hmod).
-2. Enable **Punchy! Moves (Rust preview) 0.2.0** in the Mods list.
-3. Play — combat, mining, eating/drinking, shield and inspect animations
-   run automatically, plus the arm/item viewmodel.
-
-Settings: **Options > Mods > Punchy Rust > Settings** (tap-friendly
-stepping buttons, same as PC).
-
-> One honest note: Horizon-Android's dynamic-mod loader recognizes
-> built-in feature mods (zoom, veinminer, …). Like every native mixin mod
-> on PC, Punchy's code targets the game's hook points directly
-> (`native_mods`, `hand_geometry`, `native_camera_pose`, … — all 14 are
-> present in Horizon-Android), so it runs in builds with native-mod
-> support the same way it does under your PC launcher.
+The `.hnmod` files (`punchy-rust-preview-0.2.0-android.hnmod` for
+launcher-built variants, `…0.2.0.hnmod` for PC) are still packed by the
+**Mod bundles** workflow for builds that compile native mods.
 
 ## Controls on your phone
 
-No keyboard needed for the animations themselves. For the F-key actions,
-use Horizon-Android's custom on-screen button editor — add buttons bound
-to these keyboard keys (same names as PC):
+Animations (combat, mining, eating/drinking, shield, inspect) run
+automatically. For F-key actions, add custom touch buttons in
+Horizon-Android's control editor bound to these keyboard keys:
 
 | Action | Bind a touch button to |
 |---|---|
@@ -57,28 +51,20 @@ to these keyboard keys (same names as PC):
 
 Bluetooth/USB keyboard or gamepad F-keys work too.
 
-## Mobile vs PC, feature-wise
+## Feature parity
 
-Horizon-Android has **all** the hooks this mod uses — including the
-camera-pose, FOV and GUI hooks — so the mobile mod is full-featured:
-shoulder/third-person camera, F8 free-orbit, FOV override, live editor,
-settings page, hand-pose mods compatibility. The only two differences
-from the PC game, handled in `geometry.rs` with
-`#[cfg(target_os = "android")]`: no shader-pack item ids (runs carry 0)
-and hand-item resolving without the CIT hand argument
-(`resolve_item` instead of `resolve_item_in_hand`), plus the mobile
-`hand_geometry` returning a bare vertex list (`mixins/punchy-android/render.rs`).
+Horizon-Android has **all 14 hooks** this mod uses — camera pose, FOV,
+GUI render, turn, tick, key, settings, hand geometry, use/mining — so the
+mobile build is the full mod: shoulder camera, F8 orbit, FOV override,
+live editor, viewmodel settings. Only two game differences, handled in
+`geometry.rs` via `#[cfg(target_os = "android")]`: no shader-pack item
+ids (runs carry 0) and `resolve_item` without the CIT hand argument;
+its `hand_geometry` returns a bare vertex list (mobile `render.rs`).
 
-## Build the files yourself
+## Build it yourself
 
-```sh
-python3 tools/build_android_bundle.py --android --out dist/bundle-android \
-  --hnmod dist/punchy-rust-preview-0.2.0-android.hnmod
-python3 tools/build_android_bundle.py --desktop --out dist/bundle-desktop \
-  --hnmod dist/punchy-rust-preview-0.2.0.hnmod
-```
-
-Validate against the exact sources (needs Rust 1.95):
+Needs Rust 1.95, JDK 25 + 17, Android SDK platform 35 / build-tools
+35.0.0 / NDK 28.2.13676358, Gradle 8.14 (CI above is the recipe):
 
 ```sh
 git clone https://github.com/GoyDevv/Horizon-Android.git horizon-android
@@ -88,10 +74,16 @@ git -C mixins-tool checkout 4b21053b491513f3991272cca1898e39889de06c
 cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli
 python3 tools/build_android_bundle.py --android --out dist/bundle-android \
   --mixins-bin "$PWD/mixins-tool/target/debug/horizon-mixins" \
-  --workspace "$PWD/horizon-android" --plan
+  --workspace "$PWD/horizon-android" --apply --stage-out "$PWD/horizon-android-modded"
+rsync -a --exclude .git horizon-android-modded/ horizon-android/
+cd horizon-android
+python3 tools/android_prepare.py --java-home "$JAVA_HOME_25"
+python3 tools/android_build.py --abi arm64-v8a --public --profile release \
+  --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17" --gradle gradle \
+  --ndk-version 28.2.13676358 --build-tools-version 35.0.0
+# APK: .local/android/apk/arm64-v8a/horizon-android-public.apk
 ```
 
 Keeping pins fresh: update the SHAs in both `horizon-mixin.toml` files,
-`PINS` in `tools/build_android_bundle.py`,
-`.github/workflows/mod-bundles.yml`, `tools/package.py` (`PIN`) and
-`release-manifest.json` together.
+`PINS` in `tools/build_android_bundle.py`, both workflows,
+`tools/package.py` (`PIN`) and `release-manifest.json` together.
