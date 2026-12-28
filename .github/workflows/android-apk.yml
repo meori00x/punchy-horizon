@@ -106,6 +106,7 @@ jobs:
           if grep -q "_FAILED " /tmp/apply.log; then
             echo "=== APPLY FAILED; log tail:"
             tail -n 80 /tmp/apply.log
+            exit 1
           fi
           # Always upload the log so failures are diagnosable even though this
           # sandbox cannot reach the job-log blob host.
@@ -159,6 +160,9 @@ jobs:
         working-directory: ${{ github.workspace }}/horizon-android
         run: |
           set -o pipefail
+          echo "=== pre-build manifest check"
+          grep -n "punchy" Cargo.toml crates/horizon-client/Cargo.toml || echo "NO PUNCHY IN MANIFESTS"
+          ls crates/punchy 2>&1 || true
           {
             python3 tools/android_build.py --abi "$ABI" --public --profile release \
               --sdk "$ANDROID_HOME" --java-home "${JAVA_HOME_17_X64:-$JAVA_HOME}" \

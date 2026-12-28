@@ -1,5 +1,26 @@
 // Adapted from Horizon game.rs at 66f3981f522b24c250b21523a70080965b940424 (MIT).
 use super::*;
+
+// Horizon-Android has no native_hooks::hand_pose_matrix; keep the same pure
+// transform here so both targets build from one source.
+fn hand_pose_matrix(values: [f32; 7]) -> glam::Mat4 {
+    let valid = |value: f32, min: f32, max: f32, default: f32| {
+        if value.is_finite() && (min..=max).contains(&value) {
+            value
+        } else {
+            default
+        }
+    };
+    let [x, y, z, pitch, yaw, roll, scale] = values;
+    glam::Mat4::from_translation(glam::Vec3::new(
+        valid(x, -16.0, 16.0, 0.0),
+        valid(y, -16.0, 16.0, 0.0),
+        valid(z, -16.0, 16.0, 0.0),
+    )) * glam::Mat4::from_rotation_x(valid(pitch, -3600.0, 3600.0, 0.0).to_radians())
+        * glam::Mat4::from_rotation_y(valid(yaw, -3600.0, 3600.0, 0.0).to_radians())
+        * glam::Mat4::from_rotation_z(valid(roll, -3600.0, 3600.0, 0.0).to_radians())
+        * glam::Mat4::from_scale(glam::Vec3::splat(valid(scale, 0.01, 100.0, 1.0)))
+}
 pub(super) fn render(
     game: &mut crate::game::Game<'_>,
     alpha: f64,
@@ -94,7 +115,7 @@ pub(super) fn render(
         let to_world = if pose == [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0] {
             to_world
         } else {
-            to_world * native_hooks::hand_pose_matrix(pose)
+            to_world * hand_pose_matrix(pose)
         };
         // The main hand on its arm, the off hand on the other one.
         let left = game.settings.main_hand_left != (hand == Hand::Off);
