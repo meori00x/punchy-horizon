@@ -14,6 +14,9 @@ horizon_revision = "23ac68502adcbf2066f3352340197d4a7b602a27"
 [[crate]]
 id = "engine"
 path = "engine"
+# The app crate's lib (android_lib.rs -> android_main.rs -> mod game) compiles
+# game.rs, so the engine must be a dependency of horizon-android itself.
+dependent = "horizon-android"
 
 [[module]]
 id = "runtime"
