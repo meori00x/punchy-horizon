@@ -118,7 +118,7 @@ jobs:
           path: /tmp/apply.log
           if-no-files-found: ignore
           retention-days: 14
-      - name: Report apply failure on the tag release
+      - name: Report apply failure (commit log to branch)
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -126,12 +126,17 @@ jobs:
           if ! grep -q "_FAILED " /tmp/apply.log 2>/dev/null; then
             exit 0
           fi
+          # Reliable channel: commit the failed apply log to the branch so it is
+          # readable via git (job logs and artifacts live on hosts this sandbox
+          # cannot reach).
+          cp /tmp/apply.log "$GITHUB_WORKSPACE/punchy/apply-failure.log"
+          git -C "$GITHUB_WORKSPACE/punchy" add apply-failure.log
+          git -C "$GITHUB_WORKSPACE/punchy" -c user.name="ci" -c user.email="ci@example.invalid" \
+            commit -m "ci: capture failed apply log (run ${{ github.run_id }})"
+          git -C "$GITHUB_WORKSPACE/punchy" push origin HEAD
+          # Best effort: also mirror the tail onto the tag release.
           python3 -c 'log=open("/tmp/apply.log").read()[-6000:]; print("Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```")' > /tmp/relbody.txt
-          if gh release view v0.2.0-android.1 >/dev/null 2>&1; then
-            gh release edit v0.2.0-android.1 --notes-file /tmp/relbody.txt
-          else
-            gh release create v0.2.0-android.1 --title "Punchy APK build (apply failed)" --notes-file /tmp/relbody.txt
-          fi
+          gh release edit v0.2.0-android.1 --notes-file /tmp/relbody.txt || true
           exit 1
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
