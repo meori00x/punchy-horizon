@@ -113,13 +113,27 @@ jobs:
           path: /tmp/apply.log
           if-no-files-found: ignore
           retention-days: 14
-      - name: Fail if apply failed
+      - name: Report apply failure as an issue
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
-            echo "Punchy did not apply to Horizon-Android source." >&2
-            exit 1
+          if ! grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
+            exit 0
           fi
+          export ISSUE_TITLE="Punchy apply failed: android-apk run ${{ github.run_id }}"
+          python3 - <<'PY' > /tmp/issue.json
+import json, os, subprocess
+log = open('/tmp/apply.log').read()[-6000:]
+payload = json.dumps({
+    "title": os.environ["ISSUE_TITLE"],
+    "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```",
+})
+print(payload)
+PY
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -d @/tmp/issue.json "https://api.github.com/repos/$GITHUB_REPOSITORY/issues"
+          exit 1
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
         env:
