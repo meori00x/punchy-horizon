@@ -73,28 +73,34 @@ pub(super) fn render(
         if canceled {
             continue;
         }
-        let (mut x, mut y, mut z, mut pitch, mut yaw, mut roll, mut pose_scale) =
-            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
-        game.native_render_hand_pose(
-            hand,
-            item.as_ref(),
-            a,
-            attack,
-            inverse_height,
-            &mut x,
-            &mut y,
-            &mut z,
-            &mut pitch,
-            &mut yaw,
-            &mut roll,
-            &mut pose_scale,
-        );
-        // No mod moved the hand (always so without one): no matrices to build.
-        let pose = [x, y, z, pitch, yaw, roll, pose_scale];
-        let to_world = if pose == [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0] {
-            to_world
-        } else {
-            to_world * native_hooks::hand_pose_matrix(pose)
+        // Other native mods' hand pose (desktop/offline-fork hook). The
+        // Android (Starling) base has no such hook, so the Android build
+        // keeps the vanilla `to_world` unposed.
+        #[cfg(not(target_os = "android"))]
+        let to_world = {
+            let (mut x, mut y, mut z, mut pitch, mut yaw, mut roll, mut pose_scale) =
+                (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+            game.native_render_hand_pose(
+                hand,
+                item.as_ref(),
+                a,
+                attack,
+                inverse_height,
+                &mut x,
+                &mut y,
+                &mut z,
+                &mut pitch,
+                &mut yaw,
+                &mut roll,
+                &mut pose_scale,
+            );
+            // No mod moved the hand (always so without one): no matrices to build.
+            let pose = [x, y, z, pitch, yaw, roll, pose_scale];
+            if pose == [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0] {
+                to_world
+            } else {
+                to_world * native_hooks::hand_pose_matrix(pose)
+            }
         };
         // The main hand on its arm, the off hand on the other one.
         let left = game.settings.main_hand_left != (hand == Hand::Off);
@@ -111,7 +117,11 @@ pub(super) fn render(
             game.first_person_arm(left, m, packed, &mut out);
             continue;
         };
+        #[cfg(not(target_os = "android"))]
         let item_id = game.rendered_item_id(&stack.item);
+        // The Android base has no shader-pack/CIT item ids: runs carry 0.
+        #[cfg(target_os = "android")]
+        let item_id = 0;
         if let Some(id) = maps::map_id(&stack) {
             use horizon_client::first_person::{MapHold, map_arm_poses, one_handed_map_pose};
             let hold = MapHold::of(hand, off_hand_empty);
@@ -254,12 +264,18 @@ pub(super) fn render(
             owner.using_this_item = false;
             owner.use_item_remaining_ticks = 0;
         }
-        let cit_hand = if hand == Hand::Off {
-            horizon_client::cit::Hand::Off
-        } else {
-            horizon_client::cit::Hand::Main
+        #[cfg(not(target_os = "android"))]
+        let state = {
+            let cit_hand = if hand == Hand::Off {
+                horizon_client::cit::Hand::Off
+            } else {
+                horizon_client::cit::Hand::Main
+            };
+            game.resolve_item_in_hand(&stack, context, Some(&owner), seed, cit_hand)
         };
-        let state = game.resolve_item_in_hand(&stack, context, Some(&owner), seed, cit_hand);
+        // The Android base resolves without a CIT hand argument.
+        #[cfg(target_os = "android")]
+        let state = game.resolve_item(&stack, context, Some(&owner), seed);
         runs.push((out.len() as u32, item_id));
         let light = game.world.light(
             eye[0].floor() as i32,

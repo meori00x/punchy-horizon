@@ -1,10 +1,10 @@
 [mod]
 id = "punchy"
-version = "0.1.8"
+version = "0.2.0"
 priority = 100
 
 [compatibility]
-horizon_revision = "66f3981f522b24c250b21523a70080965b940424"
+horizon_revision = "280c0ed1227262fda4972902acc7302334e3574d"
 
 [[crate]]
 id = "engine"

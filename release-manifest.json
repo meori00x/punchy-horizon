@@ -1,13 +1,12 @@
 {
-  "version": "0.1.8",
-  "artifact": "punchy-rust-preview-0.1.8.hnmod",
-  "sha256": "50099d91c6d2839d43fc62a6010197a921b880ef4ab79821403504f2de98e014",
-  "horizon": "66f3981f522b24c250b21523a70080965b940424",
-  "mixins": "5a64af938ec86b00d53d16a408aabc0038fb3e57",
-  "engine_tests": 66,
-  "clippy": "passed with warnings denied",
-  "native_bundle_validator": "pinned Horizon Bundle::read passed",
-  "native_build": "passed",
-  "runtime": "0.1.8; In-Game Live HUD Editor F9, overhauled mod settings, and launcher build fixes",
+  "version": "0.2.0",
+  "artifact": "punchy-rust-preview-0.2.0.hnmod",
+  "desktop_horizon_fork": "280c0ed1227262fda4972902acc7302334e3574d",
+  "android_horizon": "fa548eb7abe91c194d3780e4580b9746323cd606",
+  "mixins": "4b21053b491513f3991272cca1898e39889de06c",
+  "engine_tests": "unchanged from 0.1.8 (66 passed)",
+  "native_bundle_validator": "CI: horizon-mixins plan against both pinned trees (.github/workflows/android-apk.yml)",
+  "android_apk": "CI: Starling tools/android_build.py (arm64-v8a default) with the Android bundle applied",
+  "runtime": "0.2.0; Android phone support + desktop retarget to Horizon-Offline-Launcher fork",
   "full_original_parity": false
 }

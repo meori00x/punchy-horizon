@@ -51,6 +51,15 @@ Open **Options > Mods > Punchy Rust > Settings** to view and configure all setti
 Horizon still prepares its own Minecraft resources from your Minecraft installation.
 Native mods run with the same access as the game.
 
+## Android (phone)
+
+Punchy also builds for phone: a complete Horizon Android APK with the mod
+compiled in (Starling's Android Horizon base; the Offline Launcher itself
+is desktop-only, and the desktop bundle above targets its fork). Run the
+**Android APK + desktop bundle** workflow in GitHub Actions and sideload
+the artifact — full instructions, phone controls (custom touch buttons for
+F6–F9) and limitations in [ANDROID.md](ANDROID.md).
+
 ## Compatibility and development
 
 Updated for Horizon **Nightly 2026-11-05** (`66f3981`). Pinned to Horizon `66f3981f522b24c250b21523a70080965b940424` and

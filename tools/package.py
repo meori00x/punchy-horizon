@@ -10,9 +10,12 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = '66f3981f522b24c250b21523a70080965b940424'
-MIXINS = '5a64af938ec86b00d53d16a408aabc0038fb3e57'
-VERSION = '0.1.8'
+# The desktop bundle targets the Horizon-Offline-Launcher fork (the app
+# this mod is built for); its HEAD is the exact revision the mixin
+# manifest pins. The Android bundle (see ANDROID.md) targets Starling.
+PIN = '280c0ed1227262fda4972902acc7302334e3574d'
+MIXINS = '4b21053b491513f3991272cca1898e39889de06c'
+VERSION = '0.2.0'
 ENGINE = ('engine.rs', 'resources.rs', 'actions.rs', 'tuning.rs',
           'horizon_pose.rs', 'skeleton.rs', 'attachments.rs', 'playback.rs',
           'phases.rs', 'policy.rs', 'player.rs', 'viewmodel.rs', 'moves.rs')
@@ -23,6 +26,8 @@ def main():
     parser.add_argument('--horizon-source', type=Path, required=True,
                         help='Horizon source checked out at the tested commit')
     parser.add_argument('--offline', action='store_true')
+    parser.add_argument('--skip-validator', action='store_true',
+                        help='only write the .hnmod zip (no Horizon Bundle::read check)')
     args = parser.parse_args()
     horizon = args.horizon_source.resolve()
     revision_file = horizon / '.horizon-revision'
@@ -70,6 +75,10 @@ zip = { version = "9.1.3", default-features = false, features = ["deflate"] }
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
+    if args.skip_validator:
+        print(json.dumps({'file': output.name, 'sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
+                          'files': len(files), 'validation': 'skipped (--skip-validator)'}, indent=2))
+        return
     validator = ROOT / '.build/validator'
     (validator / 'src').mkdir(parents=True, exist_ok=True)
     (validator / 'Cargo.toml').write_text('''[package]

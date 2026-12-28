@@ -3,9 +3,13 @@
 ## Compatibility
 
 - Minecraft: **26.3**.
-- Bundle: **0.1.8** (In-Game Live HUD Editor F9, overhauled settings, Punchy! Moves shoulder camera, free/orbit camera mode, turn easing).
-- Horizon Nightly 2026-11-05: `66f3981f522b24c250b21523a70080965b940424`.
-- horizon-mixins: `5a64af938ec86b00d53d16a408aabc0038fb3e57`.
+- Bundle: **0.2.0** (Android phone support; desktop retarget below).
+- Desktop Horizon: Horizon-Offline-Launcher fork `280c0ed1227262fda4972902acc7302334e3574d`
+  (all 14 injections verified present with the pinned signatures).
+- Android Horizon: Starling `android` branch `fa548eb7abe91c194d3780e4580b9746323cd606`
+  (first-person animations/settings/editor; no camera-pose/FOV/turn hooks there).
+- horizon-mixins: `4b21053b491513f3991272cca1898e39889de06c`.
+- Previous pin (0.1.x): Horizon Nightly 2026-11-05 `66f3981`, mixins `5a64af93`.
 
 Other revisions require validation. This native mod runs with the same account
 permissions as Horizon; review its source before building it.
@@ -25,10 +29,14 @@ rustfmt --edition 2024 --check mixins/punchy/geometry.rs mixins/punchy/render.rs
 To build a bundle, check out the pinned Horizon source and run:
 
 ```sh
-git clone https://github.com/horizon-rust/horizon.git horizon-source
-git -C horizon-source checkout 66f3981f522b24c250b21523a70080965b940424
+git clone https://github.com/gerdaroot/Horizon-Offline-Launcher.git horizon-source
+git -C horizon-source checkout 280c0ed1227262fda4972902acc7302334e3574d
 python3 tools/package.py --horizon-source horizon-source
 ```
+
+For the Android APK (and a fast `horizon-mixins plan` check of both bundles),
+see [ANDROID.md](ANDROID.md) and `.github/workflows/android-apk.yml`;
+`tools/build_android_bundle.py` assembles the desktop/Android bundles.
 
 The tool validates the exact `.hnmod` with Horizon's actual Bundle::read parser.
 Output is in `dist/`. Add `--offline` to use cached Cargo dependencies.

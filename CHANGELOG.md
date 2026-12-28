@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+- Android (phone) support: the mod now builds into Horizon Android APKs.
+  - New `mixins/punchy-android/` bundle targeting the Starling Android
+    branch (`fa548eb`); `tools/build_android_bundle.py` assembles desktop
+    and Android bundles, and `.github/workflows/android-apk.yml` validates
+    both with `horizon-mixins plan` and builds a sideloadable APK.
+  - `geometry.rs` cfg-switches the three APIs the Android base lacks
+    (hand-pose hook, shader-pack item ids, CIT hand argument).
+  - Live HUD editor drawn via a RETURN injection on `Game::hud` (the
+    Android base has no `native_gui_render_post`); F6–F9 actions work via
+    Starling custom touch buttons. Shoulder/orbit camera and FOV override
+    remain desktop-only on Android.
+- Desktop bundle retargeted to the Horizon-Offline-Launcher fork
+  (`280c0ed`); all 14 injections verified present there with unchanged
+  signatures.
+
 ## 0.1.8
 
 - In-Game Live HUD Editor (F9):
