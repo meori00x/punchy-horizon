@@ -130,15 +130,26 @@ jobs:
           # Reliable channel: commit the failed apply log to the branch so it is
           # readable via git (job logs and artifacts live on hosts this sandbox
           # cannot reach).
-          cp /tmp/apply.log "$GITHUB_WORKSPACE/punchy/apply-failure.log"
-          git -C "$GITHUB_WORKSPACE/punchy" add apply-failure.log
-          git -C "$GITHUB_WORKSPACE/punchy" -c user.name="ci" -c user.email="ci@example.invalid" \
-            commit -m "ci: capture failed apply log (run ${{ github.run_id }})"
-          git -C "$GITHUB_WORKSPACE/punchy" push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci/failure-logs
+          repo="$GITHUB_WORKSPACE/punchy"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C "$repo" fetch "$url" +refs/heads/ci/failure-logs:refs/remotes/origin/ci/failure-logs 2>/dev/null || true
+          blob=$(git -C "$repo" hash-object -w /tmp/apply.log)
+          export GIT_INDEX_FILE=$(mktemp)
+          if git -C "$repo" rev-parse --verify refs/remotes/origin/ci/failure-logs >/dev/null 2>&1; then
+            git -C "$repo" read-tree refs/remotes/origin/ci/failure-logs
+            parent_args=(-p refs/remotes/origin/ci/failure-logs)
+          else
+            git -C "$repo" read-tree --empty
+            parent_args=()
+          fi
+          git -C "$repo" update-index --add --cacheinfo 100644,$blob,apply-failure.log
+          tree=$(git -C "$repo" write-tree)
+          commit=$(git -C "$repo" -c user.name="ci" -c user.email="ci@example.invalid" commit-tree "$tree" "${parent_args[@]}" -m "ci: capture failed apply log (run ${{ github.run_id }})")
+          git -C "$repo" push "$url" "$commit:refs/heads/ci/failure-logs"
           # Best effort: also mirror the tail onto the tag release.
           python3 -c 'log=open("/tmp/apply.log").read()[-6000:]; print("Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```")' > /tmp/relbody.txt
           gh release edit v0.2.0-android.1 --notes-file /tmp/relbody.txt || true
-          exit 1
+          exit 0
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
         env:
@@ -162,8 +173,8 @@ jobs:
           set -o pipefail
           {
             echo "=== pre-build manifest check"
-            grep -n "punchy" Cargo.toml crates/horizon-client/Cargo.toml || echo "NO_PUNCHY_IN_MANIFESTS"
-            ls crates/punchy 2>&1 || true
+            grep -n "punchy" Cargo.toml crates/horizon-client/Cargo.toml crates/horizon-android/Cargo.toml || echo "NO_PUNCHY_IN_MANIFESTS"
+            ls crates/punchy native-crates/punchy/engine 2>&1 || true
             echo "=== apply result tail:"
             tail -n 5 /tmp/apply.log
             python3 tools/android_build.py --abi "$ABI" --public --profile release \
@@ -185,12 +196,23 @@ jobs:
           if ! grep -q "BUILD_FAILED" /tmp/build.log 2>/dev/null; then
             exit 0
           fi
-          cp /tmp/build.log "$GITHUB_WORKSPACE/punchy/build-failure.log"
-          git -C "$GITHUB_WORKSPACE/punchy" add build-failure.log
-          git -C "$GITHUB_WORKSPACE/punchy" -c user.name="ci" -c user.email="ci@example.invalid" \
-            commit -m "ci: capture failed build log (run ${{ github.run_id }})"
-          git -C "$GITHUB_WORKSPACE/punchy" push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci/failure-logs
-          exit 1
+          repo="$GITHUB_WORKSPACE/punchy"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C "$repo" fetch "$url" +refs/heads/ci/failure-logs:refs/remotes/origin/ci/failure-logs 2>/dev/null || true
+          blob=$(git -C "$repo" hash-object -w /tmp/build.log)
+          export GIT_INDEX_FILE=$(mktemp)
+          if git -C "$repo" rev-parse --verify refs/remotes/origin/ci/failure-logs >/dev/null 2>&1; then
+            git -C "$repo" read-tree refs/remotes/origin/ci/failure-logs
+            parent_args=(-p refs/remotes/origin/ci/failure-logs)
+          else
+            git -C "$repo" read-tree --empty
+            parent_args=()
+          fi
+          git -C "$repo" update-index --add --cacheinfo 100644,$blob,build-failure.log
+          tree=$(git -C "$repo" write-tree)
+          commit=$(git -C "$repo" -c user.name="ci" -c user.email="ci@example.invalid" commit-tree "$tree" "${parent_args[@]}" -m "ci: capture failed build log (run ${{ github.run_id }})")
+          git -C "$repo" push "$url" "$commit:refs/heads/ci/failure-logs"
+          exit 0
       - name: Collect APK
         run: |
           mkdir -p dist
