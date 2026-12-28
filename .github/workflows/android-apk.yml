@@ -160,10 +160,12 @@ jobs:
         working-directory: ${{ github.workspace }}/horizon-android
         run: |
           set -o pipefail
-          echo "=== pre-build manifest check"
-          grep -n "punchy" Cargo.toml crates/horizon-client/Cargo.toml || echo "NO PUNCHY IN MANIFESTS"
-          ls crates/punchy 2>&1 || true
           {
+            echo "=== pre-build manifest check"
+            grep -n "punchy" Cargo.toml crates/horizon-client/Cargo.toml || echo "NO_PUNCHY_IN_MANIFESTS"
+            ls crates/punchy 2>&1 || true
+            echo "=== apply result tail:"
+            tail -n 5 /tmp/apply.log
             python3 tools/android_build.py --abi "$ABI" --public --profile release \
               --sdk "$ANDROID_HOME" --java-home "${JAVA_HOME_17_X64:-$JAVA_HOME}" \
               --gradle "$(command -v gradle)" \
