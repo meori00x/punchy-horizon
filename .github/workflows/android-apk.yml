@@ -117,7 +117,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE_TITLE: Punchy apply failed: android-apk run ${{ github.run_id }}
+          ISSUE_TITLE: "Punchy apply failed: android-apk run ${{ github.run_id }}"
         run: |
           if ! grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
             exit 0
