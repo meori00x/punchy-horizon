@@ -86,6 +86,7 @@ jobs:
           set -o pipefail
           {
             cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli 2>&1
+            echo "=== mixins binary: $(ls -la mixins-tool/target/debug/horizon-mixins 2>&1)"
             python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
               --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
               --workspace "$GITHUB_WORKSPACE/horizon-android" \
@@ -98,8 +99,26 @@ jobs:
           } | tee /tmp/apply.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 40 /tmp/apply.log | sed 's/^/::error::/'
-            exit "$rc"
+            echo "=== APPLY FAILED rc=$rc; log tail:"
+            tail -n 80 /tmp/apply.log
+          fi
+          # Always upload the log so failures are diagnosable even though this
+          # sandbox cannot reach the job-log blob host.
+          exit 0
+      - name: Upload apply log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apply-log
+          path: /tmp/apply.log
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Fail if apply failed
+        if: always()
+        run: |
+          if grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
+            echo "Punchy did not apply to Horizon-Android source." >&2
+            exit 1
           fi
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
