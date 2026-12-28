@@ -35,23 +35,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           path: punchy
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           repository: gerdaroot/Horizon-Offline-Launcher
           ref: ${{ env.OFFLINE_SHA }}
           path: offline
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           repository: GoyDevv/Horizon-Android
           ref: ${{ env.ANDROID_SHA }}
           path: horizon-android
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           repository: horizon-rust/horizon-mixins
           ref: ${{ env.MIXINS_SHA }}
@@ -81,7 +81,7 @@ jobs:
             --hnmod dist/mods/punchy-rust-preview-0.2.0-android.hnmod
           (cd dist/mods && sha256sum *.hnmod > SHA256SUMS.txt)
           ls -la dist/mods
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@v4
         with:
           name: punchy-horizon-mods
           path: |

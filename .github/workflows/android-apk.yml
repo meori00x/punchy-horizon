@@ -41,17 +41,17 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       ABI: ${{ inputs.abi || 'arm64-v8a' }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           path: punchy
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           repository: GoyDevv/Horizon-Android
           ref: ${{ env.ANDROID_SHA }}
           path: horizon-android
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@v4
         with:
           repository: horizon-rust/horizon-mixins
           ref: ${{ env.MIXINS_SHA }}
@@ -60,7 +60,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.95.0'
-      - uses: actions/setup-java@cf277c60eb25467037837841efdb72551f06f6c3 # v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
@@ -120,7 +120,7 @@ jobs:
           cp horizon-android/.local/android/debug.keystore dist/signing-keystore.keep 2>/dev/null || true
           (cd dist && sha256sum Horizon-Android-Punchy-*.apk > SHA256SUMS.txt)
           ls -la dist
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@v4
         with:
           name: horizon-android-punchy-${{ env.ABI }}
           path: dist/
