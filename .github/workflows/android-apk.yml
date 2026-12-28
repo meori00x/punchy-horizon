@@ -158,10 +158,33 @@ jobs:
       - name: Build APK (Horizon-Android's own pipeline)
         working-directory: ${{ github.workspace }}/horizon-android
         run: |
-          python3 tools/android_build.py --abi "$ABI" --public --profile release \
-            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" \
-            --gradle "$(command -v gradle)" \
-            --ndk-version 28.2.13676358 --build-tools-version 35.0.0
+          set -o pipefail
+          {
+            python3 tools/android_build.py --abi "$ABI" --public --profile release \
+              --sdk "$ANDROID_HOME" --java-home "${JAVA_HOME_17_X64:-$JAVA_HOME}" \
+              --gradle "$(command -v gradle)" \
+              --ndk-version 28.2.13676358 --build-tools-version 35.0.0 2>&1 \
+              || echo "=== BUILD_FAILED $?"
+          } | tee /tmp/build.log
+          if grep -q "BUILD_FAILED" /tmp/build.log; then
+            echo "=== BUILD FAILED; log tail:"
+            tail -n 60 /tmp/build.log
+            exit 1
+          fi
+      - name: Report build failure (commit log to branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! grep -q "BUILD_FAILED" /tmp/build.log 2>/dev/null; then
+            exit 0
+          fi
+          cp /tmp/build.log "$GITHUB_WORKSPACE/punchy/build-failure.log"
+          git -C "$GITHUB_WORKSPACE/punchy" add build-failure.log
+          git -C "$GITHUB_WORKSPACE/punchy" -c user.name="ci" -c user.email="ci@example.invalid" \
+            commit -m "ci: capture failed build log (run ${{ github.run_id }})"
+          git -C "$GITHUB_WORKSPACE/punchy" push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD
+          exit 1
       - name: Collect APK
         run: |
           mkdir -p dist
