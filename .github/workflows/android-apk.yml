@@ -133,7 +133,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE/punchy" add apply-failure.log
           git -C "$GITHUB_WORKSPACE/punchy" -c user.name="ci" -c user.email="ci@example.invalid" \
             commit -m "ci: capture failed apply log (run ${{ github.run_id }})"
-          git -C "$GITHUB_WORKSPACE/punchy" push origin HEAD
+          git -C "$GITHUB_WORKSPACE/punchy" push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD
           # Best effort: also mirror the tail onto the tag release.
           python3 -c 'log=open("/tmp/apply.log").read()[-6000:]; print("Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```")' > /tmp/relbody.txt
           gh release edit v0.2.0-android.1 --notes-file /tmp/relbody.txt || true
