@@ -83,12 +83,24 @@ jobs:
           rustup target add "$target"
       - name: Apply Punchy to Horizon-Android source
         run: |
-          cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli
-          python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
-            --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
-            --workspace "$GITHUB_WORKSPACE/horizon-android" \
-            --apply --stage-out "$GITHUB_WORKSPACE/horizon-android-modded"
-          rsync -a --exclude .git horizon-android-modded/ horizon-android/
+          set -o pipefail
+          {
+            cargo build --locked --manifest-path mixins-tool/Cargo.toml -p horizon-mixins-cli 2>&1
+            python3 punchy/tools/build_android_bundle.py --android --out dist/bundle-android \
+              --mixins-bin "$GITHUB_WORKSPACE/mixins-tool/target/debug/horizon-mixins" \
+              --workspace "$GITHUB_WORKSPACE/horizon-android" \
+              --apply --stage-out "$GITHUB_WORKSPACE/horizon-android-modded" 2>&1
+            if command -v rsync >/dev/null; then
+              rsync -a --exclude .git horizon-android-modded/ horizon-android/ 2>&1
+            else
+              cp -a horizon-android-modded/. horizon-android/ 2>&1
+            fi
+          } | tee /tmp/apply.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            tail -n 40 /tmp/apply.log | sed 's/^/::error::/'
+            exit "$rc"
+          fi
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
         env:
