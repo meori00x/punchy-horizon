@@ -248,7 +248,12 @@ pub(super) fn render(
             _ => ItemPose::Swing,
         };
         let mut m = to_world * crate::game::punchy::item_pose(left, inverse_height, attack, pose);
+        // Horizon's PvP shield-size tweak is desktop-only: Goy's settings
+        // have no `pvp` extras, so the shield stays at 100% on Android.
+        #[cfg(not(target_os = "android"))]
         let shield_size = game.settings.extras.pvp.tweaks.shield_size;
+        #[cfg(target_os = "android")]
+        let shield_size: u8 = 100;
         if shield_size != 100 && &*stack.item == "minecraft:shield" {
             m *= glam::Mat4::from_scale(glam::Vec3::splat(f32::from(shield_size) / 100.0));
         }
