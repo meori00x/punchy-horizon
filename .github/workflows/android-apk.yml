@@ -113,18 +113,23 @@ jobs:
           path: /tmp/apply.log
           if-no-files-found: ignore
           retention-days: 14
-      - name: Report apply failure as an issue
+      - name: Report apply failure on the tag release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE_TITLE: "Punchy apply failed: android-apk run ${{ github.run_id }}"
         run: |
           if ! grep -q "APPLY FAILED" /tmp/apply.log 2>/dev/null; then
             exit 0
           fi
-          python3 -c 'import json,os; log=open("/tmp/apply.log").read()[-6000:]; print(json.dumps({"title": os.environ["ISSUE_TITLE"], "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```"}))' > /tmp/issue.json
-          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            -d @/tmp/issue.json "https://api.github.com/repos/$GITHUB_REPOSITORY/issues"
+          python3 -c 'import json; log=open("/tmp/apply.log").read()[-6000:]; print(json.dumps({"tag_name": "v0.2.0-android.1", "name": "Punchy APK build (apply failed)", "body": "Punchy did not apply to Horizon-Android source. Log tail:\n```\n" + log + "\n```", "draft": False, "prerelease": False}))' > /tmp/rel.json
+          code=$(curl -sS -o /tmp/rel.out -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -d @/tmp/rel.json "https://api.github.com/repos/$GITHUB_REPOSITORY/releases")
+          if [ "$code" = "422" ]; then
+            # Release already exists for the tag: patch its body instead.
+            curl -sS -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              -d @/tmp/rel.json "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v0.2.0-android.1"
+          fi
+          cat /tmp/rel.out
           exit 1
       - name: Signing key (secret if set, else throwaway)
         working-directory: ${{ github.workspace }}/horizon-android
